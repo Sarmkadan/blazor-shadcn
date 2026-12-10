@@ -105,9 +105,13 @@ internal static class TailwindConflictGroups
 
     private static readonly Regex NumericPattern = new(@"^\d+(?:\.\d+)?$", RegexOptions.CultureInvariant);
 
+    // A number with an optional unit (container, viewport and line units included), or a CSS math function.
     private static readonly Regex LengthPattern = new(
-        @"^(?:length:)?(?:-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%|vh|vw|vmin|vmax|pt|pc|ch|ex|cm|mm|in|q)?|calc\(.+\))$",
+        @"^(?:-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%|vh|vw|vmin|vmax|dvh|svh|lvh|dvw|svw|lvw|dvmin|dvmax|svmin|svmax|lvmin|lvmax|cqw|cqh|cqi|cqb|cqmin|cqmax|lh|rlh|pt|pc|ch|ex|cm|mm|in|q)?|(?:calc|clamp|min|max)\(.+\))$",
         RegexOptions.CultureInvariant);
+
+    // Explicit data-type hints for arbitrary values: "text-[length:var(--fs)]" is a size whatever follows the hint.
+    private static readonly string[] LengthHintPrefixes = ["length:", "size:", "percentage:"];
 
     private static readonly Regex TextSizePattern = new(@"^(?:xs|sm|base|lg|xl|[2-9]xl)$", RegexOptions.CultureInvariant);
 
@@ -370,7 +374,7 @@ internal static class TailwindConflictGroups
             return null;
         }
 
-        var isSize = arbitrary ? LengthPattern.IsMatch(value) : TextSizePattern.IsMatch(value);
+        var isSize = arbitrary ? IsLengthValue(value) : TextSizePattern.IsMatch(value);
         return isSize ? "text-size" : "text-color";
     }
 
@@ -511,6 +515,28 @@ internal static class TailwindConflictGroups
             return true;
         }
 
-        return (arbitrary ? LengthPattern : NumericPattern).IsMatch(value);
+        return arbitrary ? IsLengthValue(value) : NumericPattern.IsMatch(value);
+    }
+
+    /// <summary>
+    /// Whether the contents of an arbitrary value (<c>[...]</c>) are a length. An explicit data-type hint decides
+    /// on its own: <c>length:</c>, <c>size:</c> and <c>percentage:</c> are lengths and <c>color:</c> is a color,
+    /// whatever follows the hint. Without a hint, a number with a unit, a <c>calc()</c>, <c>clamp()</c>,
+    /// <c>min()</c> or <c>max()</c> function is a length. A bare <c>var(--x)</c> keeps the color default, as in
+    /// tailwind-merge, because the type of the variable is unknown here.
+    /// </summary>
+    private static bool IsLengthValue(string value)
+    {
+        if (LengthHintPrefixes.Any(prefix => value.StartsWith(prefix, StringComparison.Ordinal)))
+        {
+            return true;
+        }
+
+        if (value.StartsWith("color:", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return LengthPattern.IsMatch(value);
     }
 }
