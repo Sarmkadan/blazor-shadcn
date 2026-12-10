@@ -27,6 +27,9 @@ internal sealed class FakeJSRuntime : IJSRuntime
     /// <summary>When true, the <c>import</c> call throws <see cref="InvalidOperationException"/>, as during prerendering.</summary>
     public bool ThrowOnImport { get; set; }
 
+    /// <summary>When set, the <c>init</c> call does not answer until this task completes, keeping the service's gate held.</summary>
+    public Task? InitBarrier { get; set; }
+
     /// <summary>The module handed out by the last successful <c>import</c>, or null.</summary>
     public FakeModule? Module { get; private set; }
 
@@ -85,6 +88,11 @@ internal sealed class FakeJSRuntime : IJSRuntime
         {
             _runtime.Calls.Add(new JSCall(identifier, args));
 
+            if (identifier == "init" && _runtime.InitBarrier is { } barrier)
+            {
+                return RespondAfter<TValue>(barrier, identifier);
+            }
+
             try
             {
                 return ValueTask.FromResult(Respond<TValue>(identifier));
@@ -103,6 +111,12 @@ internal sealed class FakeJSRuntime : IJSRuntime
         }
 
         private static readonly JsonSerializerOptions WebOptions = new(JsonSerializerDefaults.Web);
+
+        private async ValueTask<TValue> RespondAfter<TValue>(Task barrier, string identifier)
+        {
+            await barrier;
+            return Respond<TValue>(identifier);
+        }
 
         private TValue Respond<TValue>(string identifier)
         {

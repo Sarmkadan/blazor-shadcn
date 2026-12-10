@@ -211,6 +211,7 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
     /// <see cref="ToggleAsync"/> throw <see cref="ObjectDisposedException"/>.
     /// </remarks>
     /// <returns>A task that completes when cleanup has finished.</returns>
+    /// <exception cref="JSException">The module's <c>dispose</c> call failed with a JS error other than a disconnect. Cleanup still completes and the service stays disposed.</exception>
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -218,6 +219,8 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
             return;
         }
 
+        // The gate is deliberately never disposed: a waiter parked in WaitAsync wakes after this method releases it
+        // and must still be able to Release it. SemaphoreSlim holds no unmanaged resources unless AvailableWaitHandle is used.
         await _gate.WaitAsync();
         try
         {
@@ -228,29 +231,40 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
 
             _disposed = true;
 
-            if (_module is not null)
+            var module = _module;
+            try
             {
-                try
+                if (module is not null)
                 {
-                    await _module.InvokeVoidAsync("dispose");
-                    await _module.DisposeAsync();
-                }
-                catch (JSDisconnectedException)
-                {
-                    // The circuit is already gone, so the module is already unreachable.
+                    try
+                    {
+                        await module.InvokeVoidAsync("dispose");
+                    }
+                    finally
+                    {
+                        await module.DisposeAsync();
+                    }
                 }
             }
-
-            _dotNetRef?.Dispose();
-            _dotNetRef = null;
-            _module = null;
+            catch (JSDisconnectedException)
+            {
+                // The circuit is already gone, so the module is already unreachable.
+            }
+            catch (OperationCanceledException)
+            {
+                // Circuit teardown canceled the interop call; there is nothing left to clean up on the JS side.
+            }
+            finally
+            {
+                _module = null;
+                _dotNetRef?.Dispose();
+                _dotNetRef = null;
+            }
         }
         finally
         {
             _gate.Release();
         }
-
-        _gate.Dispose();
     }
 
     private async Task EnsureInitializedAsync(CancellationToken cancellationToken)
