@@ -15,7 +15,7 @@ internal static class TailwindConflictGroups
         "m", "mx", "my", "mt", "mr", "mb", "ml",
         "gap", "gap-x", "gap-y",
         "w", "h", "min-w", "max-w", "min-h", "max-h", "size",
-        "z", "opacity", "leading", "tracking", "flex",
+        "z", "opacity", "leading", "tracking", "flex", "basis",
         "inset", "inset-x", "inset-y", "top", "right", "bottom", "left",
         "overflow", "overflow-x", "overflow-y",
         "items", "justify", "justify-items", "self", "justify-self",
@@ -27,14 +27,14 @@ internal static class TailwindConflictGroups
     private static readonly string[] ClassifiedKeys =
     [
         "text", "font", "bg", "border", "border-x", "border-y", "border-t", "border-r", "border-b", "border-l",
-        "ring", "ring-offset", "shadow",
+        "ring", "ring-offset", "shadow", "grow", "flex-grow", "shrink", "flex-shrink",
     ];
 
-    // Keys that are valid without a value: "border", "rounded", "ring", "shadow".
+    // Keys that are valid without a value: "border", "rounded", "ring", "shadow", "grow", "shrink".
     private static readonly HashSet<string> BareKeys = new(StringComparer.Ordinal)
     {
         "border", "border-x", "border-y", "border-t", "border-r", "border-b", "border-l",
-        "rounded", "ring", "shadow",
+        "rounded", "ring", "shadow", "grow", "flex-grow", "shrink", "flex-shrink",
     };
 
     // Longest first so that "border-x-red-500" matches "border-x" before "border".
@@ -351,6 +351,9 @@ internal static class TailwindConflictGroups
             "ring" => ClassifyRing(value, arbitrary),
             "ring-offset" => IsWidth(value, arbitrary) ? "ring-offset-w" : "ring-offset-color",
             "shadow" => ClassifyShadow(value, arbitrary),
+            // "flex-grow" is the v3 spelling of "grow" and "flex-shrink" of "shrink": same CSS property.
+            "grow" or "flex-grow" => "grow",
+            "shrink" or "flex-shrink" => "shrink",
             _ => key,
         };
     }

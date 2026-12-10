@@ -136,7 +136,7 @@ Two utilities conflict when they are in the same group and have the same variant
 | Colors | `bg-color`, `text-color`, `border-color`, `ring-color`, `shadow-color` | `bg-primary` and `bg-destructive` |
 | Backgrounds | `bg-image`, `bg-size`, `bg-position`, `bg-repeat`, `bg-attachment`, `bg-clip`, `bg-origin`, `bg-blend` | `bg-cover` and `bg-contain`; `bg-no-repeat` and `bg-repeat`. `bg-cover` and `bg-primary` do not conflict |
 | Borders | `border-w`, `border-style`, `border-x` to `border-l`, `border-color-*`, `rounded`, `rounded-t` to `rounded-bl` | `border` and `border-2`; `rounded-md` and `rounded-lg` |
-| Layout | `display`, `position`, `flex`, `flex-direction`, `flex-wrap`, `inset`, `top` `right` `bottom` `left`, `z`, `overflow`, `items`, `justify`, `self` | `flex` and `inline-flex`; `relative` and `absolute` |
+| Layout | `display`, `position`, `flex`, `flex-direction`, `flex-wrap`, `grow`, `shrink`, `basis`, `inset`, `top` `right` `bottom` `left`, `z`, `overflow`, `items`, `justify`, `self` | `flex` and `inline-flex`; `relative` and `absolute` |
 | Effects | `shadow`, `shadow-color`, `ring-w`, `ring-color`, `ring-inset`, `ring-offset-w`, `ring-offset-color`, `opacity` | `ring-1` and `ring-2`; `shadow` and `shadow-sm` |
 
 **Shorthands override the sides they cover.** A later shorthand removes the earlier, more specific utilities in the same scope. The reverse order keeps both:
