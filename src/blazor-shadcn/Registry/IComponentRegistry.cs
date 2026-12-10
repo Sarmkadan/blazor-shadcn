@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace BlazorShadcn.Registry;
 
 /// <summary>
@@ -66,8 +68,8 @@ public sealed record RegistryEntry
     /// <paramref name="PackageDependencies"/> or <paramref name="Description"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="Name"/> is not kebab-case; <paramref name="Files"/> is empty or contains a null, blank,
-    /// rooted, backslash or <c>..</c> path; a <paramref name="RegistryDependencies"/> element is null or blank;
+    /// <paramref name="Name"/> is not kebab-case; <paramref name="Files"/> is empty or contains a null or unsafe
+    /// path (see <c>RegistryValidation.IsSafeRelativePath</c>); a <paramref name="RegistryDependencies"/> element is null or blank;
     /// or the entry lists itself in <paramref name="RegistryDependencies"/>.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="Type"/> is not a defined <see cref="RegistryEntryType"/> value.</exception>
@@ -100,7 +102,7 @@ public sealed record RegistryEntry
         {
             if (!RegistryValidation.IsSafeRelativePath(file))
             {
-                throw new ArgumentException($"Registry entry '{Name}' has an invalid file path '{file}': paths must be relative, use '/' and contain no '..'.", nameof(Files));
+                throw new ArgumentException($"Registry entry '{Name}' has an invalid file path '{file}': paths must be relative, use '/' only, and have no empty, '.', '..', '~' or control-character segments.", nameof(Files));
             }
         }
 
@@ -123,9 +125,10 @@ public sealed record RegistryEntry
 
         this.Name = Name;
         this.Type = Type;
-        this.Files = Files;
-        this.RegistryDependencies = RegistryDependencies;
-        this.PackageDependencies = PackageDependencies;
+        // Snapshot after validation so later changes to the caller's lists cannot bypass the checks.
+        this.Files = ImmutableArray.CreateRange(Files);
+        this.RegistryDependencies = ImmutableArray.CreateRange(RegistryDependencies);
+        this.PackageDependencies = ImmutableArray.CreateRange(PackageDependencies);
         this.Description = Description;
     }
 

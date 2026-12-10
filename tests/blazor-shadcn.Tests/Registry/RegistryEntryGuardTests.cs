@@ -10,6 +10,8 @@ public class RegistryEntryGuardTests
     private static readonly string[] _coreAndBlank = ["core", " "];
     private static readonly string[] _cardAndButton = ["card", "button"];
     private static readonly string[] _packageWithVersion = ["Foo@1.0.0"];
+    private static readonly string[] _cardOnly = ["card"];
+    private static readonly string[] _dotDotInsideSegment = ["Components/Foo..Bar.razor"];
 
     [Theory]
     [InlineData("Button")]
@@ -63,12 +65,50 @@ public class RegistryEntryGuardTests
     [InlineData("Components\\Button.razor")]
     [InlineData("   ")]
     [InlineData("")]
+    [InlineData("C:/Windows/x.cs")]
+    [InlineData("C:x.cs")]
+    [InlineData("a:b")]
+    [InlineData("./x")]
+    [InlineData("a/./b")]
+    [InlineData("a//b")]
+    [InlineData("a/")]
+    [InlineData(" a.razor")]
+    [InlineData("a.razor ")]
+    [InlineData("a/b.")]
+    [InlineData("~/x")]
+    [InlineData("a\u0001b")]
+    [InlineData("a\0b")]
     public void Ctor_UnsafeFilePath_ThrowsArgumentNamingThePath(string path)
     {
         var ex = Assert.Throws<ArgumentException>(() => Create(files: [path]));
 
         Assert.Equal("Files", ex.ParamName);
         Assert.Contains(path.Trim(), ex.Message);
+    }
+
+    [Fact]
+    public void Ctor_DotDotInsideSegment_IsAccepted()
+    {
+        var entry = Create(files: _dotDotInsideSegment);
+
+        Assert.Equal(_dotDotInsideSegment, entry.Files);
+    }
+
+    [Fact]
+    public void Ctor_SourceListsMutatedAfterConstruction_EntryIsUnchanged()
+    {
+        var files = new List<string> { "Components/Button/Button.razor" };
+        var registryDependencies = new List<string> { "card" };
+        var packageDependencies = new List<string> { "Foo@1.0.0" };
+        var entry = Create(files: files, registryDependencies: registryDependencies, packageDependencies: packageDependencies);
+
+        files.Add("../../evil");
+        registryDependencies.Add("core");
+        packageDependencies.Add("Bar");
+
+        Assert.Equal(_buttonFile, entry.Files);
+        Assert.Equal(_cardOnly, entry.RegistryDependencies);
+        Assert.Equal(_packageWithVersion, entry.PackageDependencies);
     }
 
     [Fact]
