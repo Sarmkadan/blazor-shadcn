@@ -44,19 +44,114 @@ public partial class Input : ShadcnComponentBase
     [Parameter]
     public bool UpdateOnInput { get; set; }
 
+    private Dictionary<string, object>? _inputAttributes;
+    private object? _consumerChange;
+    private object? _consumerInput;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        _consumerChange = FindConsumerHandler("onchange");
+        _consumerInput = FindConsumerHandler("oninput");
+        _inputAttributes = BuildInputAttributes();
+    }
+
+    private Dictionary<string, object> BuildInputAttributes()
+    {
+        // Only the event selected by UpdateOnInput is wired to the component. The other one is forwarded
+        // to the consumer directly so that a consumer handler for it still fires.
+        var attributes = new Dictionary<string, object>(StringComparer.Ordinal);
+        if (AttributesWithoutClass() is { } splatted)
+        {
+            foreach (var (key, value) in splatted)
+            {
+                if (!IsEventKey(key))
+                {
+                    attributes[key] = value;
+                }
+            }
+        }
+
+        if (UpdateOnInput)
+        {
+            attributes["oninput"] = EventCallback.Factory.Create<ChangeEventArgs>(this, OnInput);
+            if (_consumerChange is not null)
+            {
+                attributes["onchange"] = EventCallback.Factory.Create<ChangeEventArgs>(this, ForwardConsumerChange);
+            }
+        }
+        else
+        {
+            attributes["onchange"] = EventCallback.Factory.Create<ChangeEventArgs>(this, OnChange);
+            if (_consumerInput is not null)
+            {
+                attributes["oninput"] = EventCallback.Factory.Create<ChangeEventArgs>(this, ForwardConsumerInput);
+            }
+        }
+
+        return attributes;
+    }
+
     private async Task OnChange(ChangeEventArgs args)
     {
-        if (!UpdateOnInput)
-        {
-            await UpdateValueAsync(args.Value?.ToString());
-        }
+        await UpdateValueAsync(args.Value?.ToString());
+        await ForwardConsumerChange(args);
     }
 
     private async Task OnInput(ChangeEventArgs args)
     {
-        if (UpdateOnInput)
+        await UpdateValueAsync(args.Value?.ToString());
+        await ForwardConsumerInput(args);
+    }
+
+    private Task ForwardConsumerChange(ChangeEventArgs args) => InvokeConsumerAsync(_consumerChange, args);
+
+    private Task ForwardConsumerInput(ChangeEventArgs args) => InvokeConsumerAsync(_consumerInput, args);
+
+    private object? FindConsumerHandler(string eventName)
+    {
+        if (AdditionalAttributes is null)
         {
-            await UpdateValueAsync(args.Value?.ToString());
+            return null;
+        }
+
+        foreach (var (key, value) in AdditionalAttributes)
+        {
+            if (string.Equals(key, eventName, StringComparison.OrdinalIgnoreCase))
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsEventKey(string key)
+        => string.Equals(key, "onchange", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, "oninput", StringComparison.OrdinalIgnoreCase);
+
+    private static async Task InvokeConsumerAsync(object? handler, ChangeEventArgs args)
+    {
+        switch (handler)
+        {
+            case EventCallback<ChangeEventArgs> callback:
+                await callback.InvokeAsync(args);
+                break;
+            case EventCallback callback:
+                await callback.InvokeAsync();
+                break;
+            case Func<ChangeEventArgs, Task> func:
+                await func(args);
+                break;
+            case Action<ChangeEventArgs> action:
+                action(args);
+                break;
+            case Func<Task> func:
+                await func();
+                break;
+            case Action action:
+                action();
+                break;
         }
     }
 
