@@ -119,6 +119,70 @@ public class ThemeServiceTests
     }
 
     [Fact]
+    public async Task SetModeAsync_DuringPrerender_DoesNotThrow_AndRecordsMode()
+    {
+        var js = new FakeJSRuntime { ThrowOnImport = true };
+        await using var sut = new ThemeService(js);
+
+        var exception = await Record.ExceptionAsync(() => sut.SetModeAsync(ThemeMode.Dark));
+
+        Assert.Null(exception);
+        Assert.Equal(ThemeMode.Dark, sut.Mode);
+        Assert.Equal(ThemeMode.Light, sut.Resolved);
+    }
+
+    [Fact]
+    public async Task SetModeAsync_CircuitDisconnected_DoesNotThrow_AndRecordsMode()
+    {
+        var js = new FakeJSRuntime { InitMode = "light", InitResolved = "light", SetModeException = new JSDisconnectedException("circuit gone") };
+        await using var sut = new ThemeService(js);
+        await sut.InitializeAsync();
+
+        var exception = await Record.ExceptionAsync(() => sut.SetModeAsync(ThemeMode.Dark));
+
+        Assert.Null(exception);
+        Assert.Equal(ThemeMode.Dark, sut.Mode);
+        Assert.Equal(ThemeMode.Light, sut.Resolved);
+    }
+
+    [Fact]
+    public async Task ToggleAsync_DuringPrerender_DoesNotThrow_AndRecordsDark()
+    {
+        var js = new FakeJSRuntime { ThrowOnImport = true };
+        await using var sut = new ThemeService(js);
+
+        var exception = await Record.ExceptionAsync(() => sut.ToggleAsync());
+
+        Assert.Null(exception);
+        Assert.Equal(ThemeMode.Dark, sut.Mode);
+        Assert.Equal(ThemeMode.Light, sut.Resolved);
+    }
+
+    [Fact]
+    public async Task ToggleAsync_Overlapping_AppliesBothTogglesInOrder()
+    {
+        var release = new TaskCompletionSource();
+        var js = new FakeJSRuntime
+        {
+            InitMode = "light",
+            InitResolved = "light",
+            SetModeEchoesRequest = true,
+            SetModeBarrier = release.Task,
+        };
+        await using var sut = new ThemeService(js);
+        await sut.InitializeAsync();
+
+        var first = sut.ToggleAsync();
+        var second = sut.ToggleAsync();
+        release.SetResult();
+        await Task.WhenAll(first, second);
+
+        var modes = js.Calls.Where(call => call.Identifier == "setMode").Select(call => (string)call.Args![1]!).ToList();
+        Assert.Equal(["dark", "light"], modes);
+        Assert.Equal(ThemeMode.Light, sut.Resolved);
+    }
+
+    [Fact]
     public async Task OnSystemSchemeChanged_InSystemMode_UpdatesResolvedAndRaisesEvent()
     {
         var js = new FakeJSRuntime { InitMode = "system", InitResolved = "light" };

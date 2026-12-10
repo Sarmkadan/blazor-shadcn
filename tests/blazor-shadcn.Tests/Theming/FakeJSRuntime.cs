@@ -30,6 +30,15 @@ internal sealed class FakeJSRuntime : IJSRuntime
     /// <summary>When set, the <c>init</c> call does not answer until this task completes, keeping the service's gate held.</summary>
     public Task? InitBarrier { get; set; }
 
+    /// <summary>When set, the <c>setMode</c> call does not answer until this task completes, keeping the service's gate held.</summary>
+    public Task? SetModeBarrier { get; set; }
+
+    /// <summary>When true, the <c>setMode</c> call answers with the mode it was asked to apply instead of <see cref="SetModeResolved"/>.</summary>
+    public bool SetModeEchoesRequest { get; set; }
+
+    /// <summary>When set, the <c>setMode</c> call throws this exception (e.g. a disconnected circuit).</summary>
+    public Exception? SetModeException { get; set; }
+
     /// <summary>The module handed out by the last successful <c>import</c>, or null.</summary>
     public FakeModule? Module { get; private set; }
 
@@ -90,12 +99,17 @@ internal sealed class FakeJSRuntime : IJSRuntime
 
             if (identifier == "init" && _runtime.InitBarrier is { } barrier)
             {
-                return RespondAfter<TValue>(barrier, identifier);
+                return RespondAfter<TValue>(barrier, identifier, args);
+            }
+
+            if (identifier == "setMode" && _runtime.SetModeBarrier is { } setModeBarrier)
+            {
+                return RespondAfter<TValue>(setModeBarrier, identifier, args);
             }
 
             try
             {
-                return ValueTask.FromResult(Respond<TValue>(identifier));
+                return ValueTask.FromResult(Respond<TValue>(identifier, args));
             }
             catch (Exception ex)
             {
@@ -112,13 +126,13 @@ internal sealed class FakeJSRuntime : IJSRuntime
 
         private static readonly JsonSerializerOptions WebOptions = new(JsonSerializerDefaults.Web);
 
-        private async ValueTask<TValue> RespondAfter<TValue>(Task barrier, string identifier)
+        private async ValueTask<TValue> RespondAfter<TValue>(Task barrier, string identifier, object?[]? args)
         {
             await barrier;
-            return Respond<TValue>(identifier);
+            return Respond<TValue>(identifier, args);
         }
 
-        private TValue Respond<TValue>(string identifier)
+        private TValue Respond<TValue>(string identifier, object?[]? args)
         {
             switch (identifier)
             {
@@ -130,7 +144,13 @@ internal sealed class FakeJSRuntime : IJSRuntime
                     return JsonSerializer.Deserialize<TValue>(json, WebOptions)!;
 
                 case "setMode":
-                    return (TValue)(object)_runtime.SetModeResolved;
+                    if (_runtime.SetModeException is { } setModeException)
+                    {
+                        throw setModeException;
+                    }
+
+                    // args[1] is the JS mode string ("light" / "dark" / "system") passed by ThemeService.
+                    return (TValue)(object)(_runtime.SetModeEchoesRequest ? (string)args![1]! : _runtime.SetModeResolved);
 
                 case "dispose":
                     if (_runtime.DisposeException is { } exception)

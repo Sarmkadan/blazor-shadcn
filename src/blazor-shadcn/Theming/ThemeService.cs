@@ -141,6 +141,8 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
     /// <inheritdoc />
     /// <remarks>
     /// Auto-initializes: if <see cref="InitializeAsync"/> has not completed, it is awaited first.
+    /// During prerendering or after the circuit disconnects, the mode is recorded in memory only: <see cref="Mode"/>
+    /// changes, <see cref="Resolved"/> does not, and nothing is persisted.
     /// </remarks>
     /// <exception cref="ObjectDisposedException">The service has been disposed.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="mode"/> is not a defined <see cref="ThemeMode"/> value.</exception>
@@ -161,9 +163,7 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            var module = await GetModuleAsync(cancellationToken);
-            var resolved = await module.InvokeAsync<string?>("setMode", cancellationToken, _jsOptions, ToJsValue(mode));
-            ApplyState(mode, ParseResolved(resolved));
+            await SetModeCoreAsync(mode, cancellationToken);
         }
         finally
         {
@@ -173,7 +173,9 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
 
     /// <inheritdoc />
     /// <remarks>
-    /// Auto-initializes, so the toggle is based on the stored scheme rather than the pre-init default.
+    /// Auto-initializes, so the toggle is based on the stored scheme rather than the pre-init default. The current
+    /// <see cref="Resolved"/> value is read while holding the internal gate, so overlapping calls each flip the
+    /// result of the previous one instead of computing the same target.
     /// </remarks>
     /// <exception cref="ObjectDisposedException">The service has been disposed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
@@ -183,7 +185,17 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
 
         await EnsureInitializedAsync(cancellationToken);
 
-        await SetModeAsync(Resolved == ThemeMode.Dark ? ThemeMode.Light : ThemeMode.Dark, cancellationToken);
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            await SetModeCoreAsync(Resolved == ThemeMode.Dark ? ThemeMode.Light : ThemeMode.Dark, cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     /// <summary>
@@ -272,6 +284,27 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
         if (!_initialized)
         {
             await InitializeAsync(cancellationToken);
+        }
+    }
+
+    // Caller must hold _gate.
+    private async Task SetModeCoreAsync(ThemeMode mode, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var module = await GetModuleAsync(cancellationToken);
+            var resolved = await module.InvokeAsync<string?>("setMode", cancellationToken, _jsOptions, ToJsValue(mode));
+            ApplyState(mode, ParseResolved(resolved));
+        }
+        catch (InvalidOperationException)
+        {
+            // Prerendering: JS interop is not available yet. Record the request in memory and leave Resolved alone.
+            Mode = mode;
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit went away before the call completed; the preference cannot be persisted.
+            Mode = mode;
         }
     }
 
