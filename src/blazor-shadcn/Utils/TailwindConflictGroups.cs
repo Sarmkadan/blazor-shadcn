@@ -15,7 +15,7 @@ internal static class TailwindConflictGroups
         "m", "mx", "my", "mt", "mr", "mb", "ml",
         "gap", "gap-x", "gap-y",
         "w", "h", "min-w", "max-w", "min-h", "max-h", "size",
-        "z", "opacity", "leading", "tracking", "bg", "flex",
+        "z", "opacity", "leading", "tracking", "flex",
         "inset", "inset-x", "inset-y", "top", "right", "bottom", "left",
         "overflow", "overflow-x", "overflow-y",
         "items", "justify", "justify-items", "self", "justify-self",
@@ -26,7 +26,7 @@ internal static class TailwindConflictGroups
     // Utilities whose group depends on the value: "text-lg" is a size, "text-red-500" is a color.
     private static readonly string[] ClassifiedKeys =
     [
-        "text", "font", "border", "border-x", "border-y", "border-t", "border-r", "border-b", "border-l",
+        "text", "font", "bg", "border", "border-x", "border-y", "border-t", "border-r", "border-b", "border-l",
         "ring", "ring-offset", "shadow",
     ];
 
@@ -82,6 +82,27 @@ internal static class TailwindConflictGroups
 
     private static readonly string[] ColorValuePrefixes = ["#", "rgb", "hsl", "oklch", "oklab", "var(", "color:"];
 
+    // Background utilities that are neither a color nor an image: "bg-cover", "bg-center", "bg-no-repeat", ...
+    private static readonly HashSet<string> BgSizeKeywords = new(StringComparer.Ordinal) { "auto", "cover", "contain" };
+
+    private static readonly HashSet<string> BgPositionKeywords = new(StringComparer.Ordinal)
+    {
+        "center", "top", "bottom", "left", "right",
+    };
+
+    private static readonly HashSet<string> BgRepeatKeywords = new(StringComparer.Ordinal)
+    {
+        "repeat", "no-repeat", "repeat-x", "repeat-y", "repeat-round", "repeat-space",
+    };
+
+    private static readonly HashSet<string> BgAttachmentKeywords = new(StringComparer.Ordinal)
+    {
+        "fixed", "local", "scroll",
+    };
+
+    // Gradient kinds that can take an arbitrary suffix: "bg-radial-[at_top]" is the same group as "bg-radial".
+    private static readonly HashSet<string> BgGradientKeys = new(StringComparer.Ordinal) { "bg-radial", "bg-conic", "bg-linear" };
+
     private static readonly Regex NumericPattern = new(@"^\d+(?:\.\d+)?$", RegexOptions.CultureInvariant);
 
     private static readonly Regex LengthPattern = new(
@@ -124,7 +145,7 @@ internal static class TailwindConflictGroups
     /// values (<c>-mt-2</c>) and opacity modifiers (<c>bg-primary/90</c>) do not change the group.
     /// </summary>
     /// <param name="utility">A single class token, e.g. <c>px-2</c>, <c>w-[32px]</c> or <c>bg-[#fff]</c>.</param>
-    /// <returns>A group key such as <c>"px"</c>, <c>"text-size"</c> or <c>"bg"</c>, or <see langword="null"/>.</returns>
+    /// <returns>A group key such as <c>"px"</c>, <c>"text-size"</c> or <c>"bg-color"</c>, or <see langword="null"/>.</returns>
     internal static string? GetGroup(string utility)
     {
         var name = Normalize(utility);
@@ -147,9 +168,21 @@ internal static class TailwindConflictGroups
             key = name[..bracket];
             value = name[(bracket + 2)..^1];
             arbitrary = true;
-            if (value.Length == 0 || !KnownKeys.Contains(key))
+            if (value.Length == 0)
             {
                 return null;
+            }
+
+            if (!KnownKeys.Contains(key))
+            {
+                if (!BgGradientKeys.Contains(key))
+                {
+                    return null;
+                }
+
+                key = "bg";
+                value = name["bg-".Length..];
+                arbitrary = false;
             }
         }
         else
@@ -311,6 +344,7 @@ internal static class TailwindConflictGroups
         {
             "text" => ClassifyText(value!, arbitrary),
             "font" => ClassifyFont(value!, arbitrary),
+            "bg" => ClassifyBg(value!, arbitrary),
             "border" => ClassifyBorder(value, arbitrary),
             "border-x" or "border-y" or "border-t" or "border-r" or "border-b" or "border-l" =>
                 IsWidth(value, arbitrary) ? key : "border-color-" + key["border-".Length..],
@@ -350,6 +384,65 @@ internal static class TailwindConflictGroups
         }
 
         return FontFamilyKeywords.Contains(value) ? "font-family" : null;
+    }
+
+    private static string ClassifyBg(string value, bool arbitrary)
+    {
+        if (arbitrary)
+        {
+            if (value.StartsWith("url(", StringComparison.Ordinal) || value.StartsWith("image:", StringComparison.Ordinal)
+                || value.Contains("gradient(", StringComparison.Ordinal))
+            {
+                return "bg-image";
+            }
+
+            if (value.StartsWith("length:", StringComparison.Ordinal) || value.StartsWith("size:", StringComparison.Ordinal))
+            {
+                return "bg-size";
+            }
+
+            return value.StartsWith("position:", StringComparison.Ordinal) ? "bg-position" : "bg-color";
+        }
+
+        if (value == "none" || value.StartsWith("gradient-to-", StringComparison.Ordinal)
+            || value.StartsWith("linear-", StringComparison.Ordinal) || value.StartsWith("radial", StringComparison.Ordinal)
+            || value.StartsWith("conic", StringComparison.Ordinal))
+        {
+            return "bg-image";
+        }
+
+        if (BgSizeKeywords.Contains(value))
+        {
+            return "bg-size";
+        }
+
+        // "center", "left-top", "right-bottom": every dash-separated part is a side.
+        if (value.Split('-').All(BgPositionKeywords.Contains))
+        {
+            return "bg-position";
+        }
+
+        if (BgRepeatKeywords.Contains(value))
+        {
+            return "bg-repeat";
+        }
+
+        if (BgAttachmentKeywords.Contains(value))
+        {
+            return "bg-attachment";
+        }
+
+        if (value.StartsWith("clip-", StringComparison.Ordinal))
+        {
+            return "bg-clip";
+        }
+
+        if (value.StartsWith("origin-", StringComparison.Ordinal))
+        {
+            return "bg-origin";
+        }
+
+        return value.StartsWith("blend-", StringComparison.Ordinal) ? "bg-blend" : "bg-color";
     }
 
     private static string? ClassifyBorder(string? value, bool arbitrary)

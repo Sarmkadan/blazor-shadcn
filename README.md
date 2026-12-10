@@ -133,7 +133,8 @@ Two utilities conflict when they are in the same group and have the same variant
 | Spacing | `p` `px` `py` `pt` `pr` `pb` `pl`, `m` `mx` `my` `mt` `mr` `mb` `ml`, `gap` `gap-x` `gap-y` | `px-2` and `px-4` |
 | Sizing | `w` `h` `size` `min-w` `max-w` `min-h` `max-h` | `w-4` and `w-[32px]` |
 | Typography | `text-size`, `text-color`, `text-align`, `font-weight`, `font-family`, `leading`, `tracking` | `text-sm` and `text-lg`; `font-medium` and `font-bold` |
-| Colors | `bg`, `text-color`, `border-color`, `ring-color`, `shadow-color` | `bg-primary` and `bg-destructive` |
+| Colors | `bg-color`, `text-color`, `border-color`, `ring-color`, `shadow-color` | `bg-primary` and `bg-destructive` |
+| Backgrounds | `bg-image`, `bg-size`, `bg-position`, `bg-repeat`, `bg-attachment`, `bg-clip`, `bg-origin`, `bg-blend` | `bg-cover` and `bg-contain`; `bg-no-repeat` and `bg-repeat`. `bg-cover` and `bg-primary` do not conflict |
 | Borders | `border-w`, `border-style`, `border-x` to `border-l`, `border-color-*`, `rounded`, `rounded-t` to `rounded-bl` | `border` and `border-2`; `rounded-md` and `rounded-lg` |
 | Layout | `display`, `position`, `flex`, `flex-direction`, `flex-wrap`, `inset`, `top` `right` `bottom` `left`, `z`, `overflow`, `items`, `justify`, `self` | `flex` and `inline-flex`; `relative` and `absolute` |
 | Effects | `shadow`, `shadow-color`, `ring-w`, `ring-color`, `ring-inset`, `ring-offset-w`, `ring-offset-color`, `opacity` | `ring-1` and `ring-2`; `shadow` and `shadow-sm` |
@@ -156,7 +157,6 @@ Scope rules:
 #### Limitations
 
 - Only the utilities in the table above are recognized. Anything else, such as plugin classes like `scrollbar-hide`, is kept verbatim. It never conflicts with another class and is removed only when an exact duplicate appears later.
-- `bg-*` is one group, so `bg-cover` and `bg-primary` conflict with each other. Put a background image and a background color on different elements, or use an arbitrary value.
 - Your Tailwind config is not read. Only the built-in text sizes (`xs` to `9xl`) count as sizes, so a custom size such as `text-display` is treated as a color and will not replace `text-sm`. Use an arbitrary value such as `text-[2.5rem]` instead.
 
 ### VariantConfig
