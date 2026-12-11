@@ -217,6 +217,26 @@ public sealed class ThemeService : IThemeService, IAsyncDisposable
         ApplyState(ThemeMode.System, isDark ? ThemeMode.Dark : ThemeMode.Light);
     }
 
+    /// <summary>
+    /// Called by <c>theme.js</c> through a <see cref="DotNetObjectReference{T}"/> when another tab changes the stored preference.
+    /// </summary>
+    /// <remarks>
+    /// For JS use only. Unknown or missing values fall back to <see cref="ThemeOptions.DefaultMode"/> for the mode and
+    /// <see cref="ThemeMode.Light"/> for the resolved scheme. Ignored after <see cref="DisposeAsync"/>.
+    /// </remarks>
+    /// <param name="mode">The stored mode as <c>light</c>, <c>dark</c> or <c>system</c>; <see langword="null"/> when the key was removed.</param>
+    /// <param name="resolved">The scheme now applied to the document, <c>light</c> or <c>dark</c>.</param>
+    [JSInvokable]
+    public void OnStoredModeChanged(string? mode, string? resolved)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        ApplyState(ParseMode(mode), ParseResolved(resolved));
+    }
+
     /// <summary>Releases the JS module, unsubscribes the OS listener and disposes the .NET callback reference.</summary>
     /// <remarks>
     /// Idempotent. After disposal, <see cref="InitializeAsync"/>, <see cref="SetModeAsync"/> and

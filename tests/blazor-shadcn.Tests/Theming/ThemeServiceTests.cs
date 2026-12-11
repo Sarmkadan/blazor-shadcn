@@ -217,6 +217,93 @@ public class ThemeServiceTests
     }
 
     [Fact]
+    public async Task OnStoredModeChanged_Dark_SetsModeAndResolvedAndRaisesOnce()
+    {
+        var js = new FakeJSRuntime { InitMode = "system", InitResolved = "light" };
+        await using var sut = new ThemeService(js);
+        await sut.InitializeAsync();
+
+        var raised = new List<ThemeMode>();
+        sut.ResolvedChanged += raised.Add;
+
+        sut.OnStoredModeChanged("dark", "dark");
+
+        Assert.Equal(ThemeMode.Dark, sut.Mode);
+        Assert.Equal(ThemeMode.Dark, sut.Resolved);
+        Assert.Equal([ThemeMode.Dark], raised);
+    }
+
+    [Fact]
+    public async Task OnStoredModeChanged_RepeatedIdenticalCall_RaisesNothing()
+    {
+        var js = new FakeJSRuntime { InitMode = "system", InitResolved = "light" };
+        await using var sut = new ThemeService(js);
+        await sut.InitializeAsync();
+
+        var raised = new List<ThemeMode>();
+        sut.ResolvedChanged += raised.Add;
+
+        sut.OnStoredModeChanged("dark", "dark");
+        sut.OnStoredModeChanged("dark", "dark");
+
+        Assert.Equal([ThemeMode.Dark], raised);
+    }
+
+    [Fact]
+    public async Task OnStoredModeChanged_GarbageInput_FallsBackToDefaultModeAndLight()
+    {
+        var js = new FakeJSRuntime { InitMode = "dark", InitResolved = "dark" };
+        await using var sut = new ThemeService(js);
+        await sut.InitializeAsync();
+
+        var raised = new List<ThemeMode>();
+        sut.ResolvedChanged += raised.Add;
+
+        var exception = Record.Exception(() => sut.OnStoredModeChanged("not-a-mode", "purple"));
+
+        Assert.Null(exception);
+        Assert.Equal(ThemeMode.System, sut.Mode);
+        Assert.Equal(ThemeMode.Light, sut.Resolved);
+        Assert.Equal([ThemeMode.Light], raised);
+    }
+
+    [Fact]
+    public async Task OnStoredModeChanged_SystemWithResolvedDark_ThenOsLight_FlipsToLight()
+    {
+        var js = new FakeJSRuntime { InitMode = "light", InitResolved = "light" };
+        await using var sut = new ThemeService(js);
+        await sut.InitializeAsync();
+
+        sut.OnStoredModeChanged("system", "dark");
+
+        Assert.Equal(ThemeMode.System, sut.Mode);
+        Assert.Equal(ThemeMode.Dark, sut.Resolved);
+
+        sut.OnSystemSchemeChanged(false);
+
+        Assert.Equal(ThemeMode.System, sut.Mode);
+        Assert.Equal(ThemeMode.Light, sut.Resolved);
+    }
+
+    [Fact]
+    public async Task OnStoredModeChanged_AfterDispose_IsIgnored()
+    {
+        var js = new FakeJSRuntime { InitMode = "light", InitResolved = "light" };
+        var sut = new ThemeService(js);
+        await sut.InitializeAsync();
+        await sut.DisposeAsync();
+
+        var raised = new List<ThemeMode>();
+        sut.ResolvedChanged += raised.Add;
+
+        sut.OnStoredModeChanged("dark", "dark");
+
+        Assert.Equal(ThemeMode.Light, sut.Mode);
+        Assert.Equal(ThemeMode.Light, sut.Resolved);
+        Assert.Empty(raised);
+    }
+
+    [Fact]
     public async Task DisposeAsync_CallsDisposeOnModule_AndSwallowsJSDisconnectedException()
     {
         var js = new FakeJSRuntime { DisposeException = new JSDisconnectedException("circuit gone") };

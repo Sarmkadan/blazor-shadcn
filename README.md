@@ -480,7 +480,7 @@ A toggle button uses `ToggleAsync` and re-renders when `ResolvedChanged` fires. 
 
 The JavaScript module is served from the library's static assets at `_content/BlazorShadcn/theme.js`. `ThemeService` imports that path directly, so if you copy the `theme-service` files into your project instead of referencing the package, change the path in `ThemeService.cs` to match where `theme.js` is served.
 
-The preference is stored in `localStorage` under the key `blazor-shadcn-theme`, with the values `light` or `dark`. The key is removed for `System`, which is the default when nothing is stored.
+The preference is stored in `localStorage` under the key `blazor-shadcn-theme`, with the values `light` or `dark`. The key is removed for `System`, which is the default when nothing is stored. Changes made in one open tab are applied to the other tabs through the `storage` event.
 
 **Prerendering caveat.** During prerendering there is no JavaScript interop, so `InitializeAsync` does nothing. The prerendered HTML has no `dark` class, and `Resolved` stays `Light`. Once the component is interactive, the stored preference is applied, so a user who chose dark may see a flash of light content on first load. The library does not ship a fix. If the flash matters, add a small inline script to `<head>` that reads `blazor-shadcn-theme` and sets the `dark` class before the first paint.
 

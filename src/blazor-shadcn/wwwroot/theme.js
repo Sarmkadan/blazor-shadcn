@@ -15,6 +15,7 @@ const DEFAULTS = Object.freeze({
 
 let media = null;
 let listener = null;
+let storageListener = null;
 let dotnetRef = null;
 let mode = 'system';
 let config = DEFAULTS;
@@ -121,6 +122,20 @@ export function init(options, ref) {
 
     ensureMedia().addEventListener('change', listener);
 
+    // The storage event fires only in tabs other than the one that wrote the value, so this does not echo setMode.
+    storageListener = (event) => {
+        if (event.key !== config.storageKey && event.key !== null) {
+            return;
+        }
+
+        mode = readStoredMode(config.storageKey, config.defaultMode);
+        const nextResolved = apply(resolve(mode));
+
+        dotnetRef?.invokeMethodAsync('OnStoredModeChanged', mode, nextResolved);
+    };
+
+    window.addEventListener('storage', storageListener);
+
     return { mode, resolved };
 }
 
@@ -150,6 +165,11 @@ export function dispose() {
         media.removeEventListener('change', listener);
     }
 
+    if (storageListener) {
+        window.removeEventListener('storage', storageListener);
+    }
+
     listener = null;
+    storageListener = null;
     dotnetRef = null;
 }
