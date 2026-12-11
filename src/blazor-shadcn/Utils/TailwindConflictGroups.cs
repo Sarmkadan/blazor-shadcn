@@ -21,6 +21,10 @@ internal static class TailwindConflictGroups
         "items", "justify", "justify-items", "self", "justify-self",
         "rounded", "rounded-t", "rounded-r", "rounded-b", "rounded-l",
         "rounded-tl", "rounded-tr", "rounded-br", "rounded-bl",
+        "ps", "pe", "ms", "me",
+        "space-x", "space-y",
+        "whitespace", "cursor", "pointer-events", "animate",
+        "duration", "ease", "delay", "underline-offset",
     ];
 
     // Utilities whose group depends on the value: "text-lg" is a size, "text-red-500" is a color.
@@ -118,11 +122,11 @@ internal static class TailwindConflictGroups
     // Shorthand -> the more specific groups it overrides when it comes later in the class list.
     private static readonly Dictionary<string, string[]> ShorthandOverrides = new(StringComparer.Ordinal)
     {
-        ["p"] = ["px", "py", "pt", "pr", "pb", "pl"],
-        ["px"] = ["pl", "pr"],
+        ["p"] = ["px", "py", "pt", "pr", "pb", "pl", "ps", "pe"],
+        ["px"] = ["pl", "pr", "ps", "pe"],
         ["py"] = ["pt", "pb"],
-        ["m"] = ["mx", "my", "mt", "mr", "mb", "ml"],
-        ["mx"] = ["mr", "ml"],
+        ["m"] = ["mx", "my", "mt", "mr", "mb", "ml", "ms", "me"],
+        ["mx"] = ["mr", "ml", "ms", "me"],
         ["my"] = ["mt", "mb"],
         ["gap"] = ["gap-x", "gap-y"],
         ["size"] = ["w", "h"],
@@ -231,6 +235,13 @@ internal static class TailwindConflictGroups
         AddAll(map, "position", "static", "fixed", "absolute", "relative", "sticky");
         AddAll(map, "flex-direction", "flex-row", "flex-row-reverse", "flex-col", "flex-col-reverse");
         AddAll(map, "flex-wrap", "flex-wrap", "flex-wrap-reverse", "flex-nowrap");
+        // Bare keywords are matched exactly, so "transition-colors" never reaches the prefix matcher.
+        AddAll(map, "transition", "transition", "transition-none", "transition-all", "transition-colors",
+            "transition-opacity", "transition-shadow", "transition-transform");
+        AddAll(map, "text-decoration-line", "underline", "overline", "line-through", "no-underline");
+        // "space-x-reverse" is its own group in tailwind-merge: it does not replace "space-x-4".
+        AddAll(map, "space-x-reverse", "space-x-reverse");
+        AddAll(map, "space-y-reverse", "space-y-reverse");
         return map;
     }
 

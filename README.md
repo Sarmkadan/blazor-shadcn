@@ -130,9 +130,10 @@ Two utilities conflict when they are in the same group and have the same variant
 
 | Area | Groups | Example that conflicts |
 |------|--------|------------------------|
-| Spacing | `p` `px` `py` `pt` `pr` `pb` `pl`, `m` `mx` `my` `mt` `mr` `mb` `ml`, `gap` `gap-x` `gap-y` | `px-2` and `px-4` |
+| Spacing | `p` `px` `py` `pt` `pr` `pb` `pl`, `ps` `pe`, `m` `mx` `my` `mt` `mr` `mb` `ml`, `ms` `me`, `gap` `gap-x` `gap-y`, `space-x`, `space-y`, `space-x-reverse`, `space-y-reverse` | `px-2` and `px-4`; `space-y-1.5` and `space-y-4` |
 | Sizing | `w` `h` `size` `min-w` `max-w` `min-h` `max-h` | `w-4` and `w-[32px]` |
-| Typography | `text-size`, `text-color`, `text-align`, `font-weight`, `font-family`, `leading`, `tracking` | `text-sm` and `text-lg`; `font-medium` and `font-bold` |
+| Typography | `text-size`, `text-color`, `text-align`, `font-weight`, `font-family`, `leading`, `tracking`, `whitespace`, `text-decoration-line`, `underline-offset` | `text-sm` and `text-lg`; `font-medium` and `font-bold`; `whitespace-nowrap` and `whitespace-normal`; `underline` and `no-underline` |
+| Interaction and motion | `cursor`, `pointer-events`, `transition` (bare, `transition-colors`, `-opacity`, `-shadow`, `-transform`, `-all`, `-none`), `duration`, `ease`, `delay`, `animate` | `cursor-wait` and `cursor-not-allowed`; `transition-colors` and `transition-opacity`; `duration-200` and `duration-300` |
 | Colors | `bg-color`, `text-color`, `border-color`, `ring-color`, `shadow-color` | `bg-primary` and `bg-destructive` |
 | Backgrounds | `bg-image`, `bg-size`, `bg-position`, `bg-repeat`, `bg-attachment`, `bg-clip`, `bg-origin`, `bg-blend` | `bg-cover` and `bg-contain`; `bg-no-repeat` and `bg-repeat`. `bg-cover` and `bg-primary` do not conflict |
 | Borders | `border-w`, `border-style`, `border-x` to `border-l`, `border-color-*`, `rounded`, `rounded-t` to `rounded-bl` | `border` and `border-2`; `rounded-md` and `rounded-lg` |
@@ -146,7 +147,7 @@ ClassNames.TwMerge("px-2 p-4");   // "p-4"        p covers px, so px-2 is remove
 ClassNames.TwMerge("p-4 px-2");   // "p-4 px-2"   px is more specific and comes later, so both stay
 ```
 
-The same rule applies to the other pairs: `size-*` covers `w-*` and `h-*`, `inset-*` covers `top-*` through `left-*`, `gap-*` covers `gap-x-*` and `gap-y-*`, and `rounded-*` covers every corner.
+The same rule applies to the other pairs: `size-*` covers `w-*` and `h-*`, `inset-*` covers `top-*` through `left-*`, `gap-*` covers `gap-x-*` and `gap-y-*`, `rounded-*` covers every corner, `p-*` and `px-*` cover `ps-*` and `pe-*`, and `m-*` and `mx-*` cover `ms-*` and `me-*`.
 
 Scope rules:
 

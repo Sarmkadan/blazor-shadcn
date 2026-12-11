@@ -46,6 +46,16 @@ public sealed class ButtonTests : TestContext
     }
 
     [Fact]
+    public void Render_ClassParameter_OverridesWhitespaceUtility()
+    {
+        var cut = RenderComponent<Button>(p => p.Add(b => b.Class, "whitespace-normal"));
+
+        var classes = cut.Find("button").ClassList;
+        Assert.Contains("whitespace-normal", classes);
+        Assert.DoesNotContain("whitespace-nowrap", classes);
+    }
+
+    [Fact]
     public void Render_SplattedClassAttribute_IsMergedNotDuplicated()
     {
         var cut = RenderComponent<Button>(p => p.AddUnmatched("class", "w-full"));
