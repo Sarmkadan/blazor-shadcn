@@ -135,4 +135,41 @@ public sealed class ButtonTests : TestContext
         Assert.Contains("h-9", classes);
         Assert.Contains("w-9", classes);
     }
+
+    [Fact]
+    public void Render_EveryVariantAndSize_HasDistinctiveClasses()
+    {
+        // Enum-exhaustiveness: a new ButtonVariant or ButtonSize member without a variants entry
+        // makes Variants.Resolve throw ArgumentException, failing this test.
+        var expectedVariant = new Dictionary<ButtonVariant, string>
+        {
+            [ButtonVariant.Default] = "bg-primary",
+            [ButtonVariant.Destructive] = "bg-destructive",
+            [ButtonVariant.Outline] = "border-input",
+            [ButtonVariant.Secondary] = "bg-secondary",
+            [ButtonVariant.Ghost] = "hover:bg-accent",
+            [ButtonVariant.Link] = "underline-offset-4",
+        };
+        var expectedSize = new Dictionary<ButtonSize, string>
+        {
+            [ButtonSize.Default] = "h-9",
+            [ButtonSize.Sm] = "h-8",
+            [ButtonSize.Lg] = "h-10",
+            [ButtonSize.Icon] = "w-9",
+        };
+
+        foreach (var variant in Enum.GetValues<ButtonVariant>())
+        {
+            foreach (var size in Enum.GetValues<ButtonSize>())
+            {
+                var cut = RenderComponent<Button>(p => p
+                    .Add(b => b.Variant, variant)
+                    .Add(b => b.Size, size));
+
+                var classes = cut.Find("button").ClassList;
+                Assert.True(classes.Contains(expectedVariant[variant]), $"{variant}/{size} should render '{expectedVariant[variant]}'.");
+                Assert.True(classes.Contains(expectedSize[size]), $"{variant}/{size} should render '{expectedSize[size]}'.");
+            }
+        }
+    }
 }
