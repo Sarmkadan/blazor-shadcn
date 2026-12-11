@@ -122,6 +122,7 @@ public static class DefaultRegistryEntries
                 "Theming/IThemeService.cs",
                 "Theming/ThemeOptions.cs",
                 "Theming/ThemeService.cs",
+                "Theming/ThemeScript.cs",
                 "wwwroot/theme.js",
             ],
             RegistryDependencies: [],

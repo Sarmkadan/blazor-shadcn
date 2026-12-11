@@ -482,7 +482,16 @@ The JavaScript module is served from the library's static assets at `_content/Bl
 
 The preference is stored in `localStorage` under the key `blazor-shadcn-theme`, with the values `light` or `dark`. The key is removed for `System`, which is the default when nothing is stored. Changes made in one open tab are applied to the other tabs through the `storage` event.
 
-**Prerendering caveat.** During prerendering there is no JavaScript interop, so `InitializeAsync` does nothing. The prerendered HTML has no `dark` class, and `Resolved` stays `Light`. Once the component is interactive, the stored preference is applied, so a user who chose dark may see a flash of light content on first load. The library does not ship a fix. If the flash matters, add a small inline script to `<head>` that reads `blazor-shadcn-theme` and sets the `dark` class before the first paint.
+**Prerendering and the first paint.** During prerendering there is no JavaScript interop, so `InitializeAsync` does nothing, and the prerendered HTML has no `dark` class. To apply the stored preference before the first paint, render `ThemeScript` in `<head>` of `App.razor`, outside the interactive routes component:
+
+```razor
+<head>
+    <!-- ... -->
+    <ThemeScript />
+</head>
+```
+
+`ThemeScript` renders one inline `<script>` that reads the same `localStorage` key, fallback mode, dark class and `data-theme` setting as `ThemeOptions`, so it works with static server rendering. If your site uses a nonce-based Content-Security-Policy, pass the nonce with `<ThemeScript Nonce="@nonce" />`.
 
 ## Installation
 
