@@ -134,6 +134,8 @@ public static class DefaultRegistryEntries
             Files:
             [
                 "Components/Blocks/LoginForm.razor",
+                "Components/Blocks/LoginForm.razor.cs",
+                "Components/Blocks/LoginFormModel.cs",
             ],
             RegistryDependencies: ["card", "button", "input", "label"],
             PackageDependencies: [],

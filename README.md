@@ -324,6 +324,22 @@ Every component inherits `ShadcnComponentBase`, so it shares the same attribute 
 
 `@bind-Value` updates `email` when the input loses focus. Set `UpdateOnInput="true"` to update on every keystroke.
 
+### Login form
+
+`LoginForm` is the `login-form` block: a card with email and password fields. Submitting calls `OnSubmit` with the current values and does not post the page. The fields and the button are disabled while `Disabled` is set or while `OnSubmit` is running.
+
+```razor
+<LoginForm Class="max-w-sm" OnSubmit="SignInAsync" />
+
+@code {
+    private Task SignInAsync(LoginFormModel model)
+    {
+        // Replace with your authentication call.
+        return Task.CompletedTask;
+    }
+}
+```
+
 ### Separator
 
 A vertical separator stretches to the height of its flex row:
@@ -406,8 +422,6 @@ Each entry has one of four types. The CLI does not exist yet, so the destination
 | `Ui` | `button`, `badge`, `card`, `input`, `label`, `separator`, `skeleton` | `Components/<Name>/` |
 | `Service` | `theme-service` | `Theming/` (C# files) and `wwwroot/` (`theme.js`) |
 | `Block` | `login-form` | `Components/Blocks/` |
-
-The `login-form` block is registered, but its `Components/Blocks/LoginForm.razor` source is not in this repository yet.
 
 ### Theming
 

@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using BlazorShadcn.Registry;
-using Xunit.Abstractions;
 
 namespace BlazorShadcn.Tests.Registry;
 
@@ -8,7 +7,7 @@ namespace BlazorShadcn.Tests.Registry;
 /// Contract tests for <see cref="DefaultRegistryEntries.All"/>. The CLI relies on these invariants
 /// (unique kebab-case names, resolvable dependencies, files that can be copied), so a broken catalog fails here.
 /// </summary>
-public sealed class DefaultRegistryEntriesTests(ITestOutputHelper output)
+public sealed class DefaultRegistryEntriesTests
 {
     private static readonly Regex KebabCase = new(@"^[a-z][a-z0-9]*(-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
 
@@ -134,20 +133,11 @@ public sealed class DefaultRegistryEntriesTests(ITestOutputHelper output)
         var repoRoot = FindRepoRoot();
         var sourceRoot = Path.Combine(repoRoot, "src", "blazor-shadcn");
 
-        var missing = new List<string>();
-        foreach (var entry in DefaultRegistryEntries.All)
-        {
-            // An entry whose first file is absent has not been created yet, so it is skipped rather than failed.
-            if (!File.Exists(Path.Combine(sourceRoot, entry.Files[0])))
-            {
-                output.WriteLine($"Skipped '{entry.Name}': not created yet (missing {entry.Files[0]}).");
-                continue;
-            }
-
-            missing.AddRange(entry.Files
-                .Where(file => !File.Exists(Path.Combine(sourceRoot, file)))
-                .Select(file => $"{entry.Name}: {file}"));
-        }
+        var missing = DefaultRegistryEntries.All
+            .SelectMany(entry => entry.Files.Select(file => (entry.Name, File: file)))
+            .Where(pair => !File.Exists(Path.Combine(sourceRoot, pair.File)))
+            .Select(pair => $"{pair.Name}: {pair.File}")
+            .ToList();
 
         Assert.Empty(missing);
     }

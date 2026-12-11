@@ -1,0 +1,26 @@
+@namespace BlazorShadcn.Components
+@inherits ShadcnComponentBase
+
+<Card Class="@ClassValue(null)" @attributes="AttributesWithoutClass()">
+    <CardHeader>
+        <CardTitle>@Title</CardTitle>
+        <CardDescription>@Description</CardDescription>
+    </CardHeader>
+    <form @onsubmit="HandleSubmitAsync" @onsubmit:preventDefault="true">
+        <CardContent Class="grid gap-4">
+            <div class="grid gap-2">
+                <Label For="@EmailId">Email</Label>
+                <Input id="@EmailId" type="email" autocomplete="email" placeholder="m@example.com"
+                       UpdateOnInput="true" Disabled="@IsDisabled" @bind-Value="_email" />
+            </div>
+            <div class="grid gap-2">
+                <Label For="@PasswordId">Password</Label>
+                <Input id="@PasswordId" type="password" autocomplete="current-password"
+                       UpdateOnInput="true" Disabled="@IsDisabled" @bind-Value="_password" />
+            </div>
+        </CardContent>
+        <CardFooter>
+            <Button Type="submit" Class="w-full" Disabled="@IsDisabled">Login</Button>
+        </CardFooter>
+    </form>
+</Card>
